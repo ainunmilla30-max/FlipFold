@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { Printer, Search } from 'lucide-react';
-import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { db, handleFirestoreError, OperationType, runWithVerifiedTokenRetry } from '../lib/firebase';
 import type { AppSettings, LaundryOrder, Outlet, UserProfile } from '../types';
 import { formatDateTime, formatMoney, statusColor, statusLabel } from '../types';
 import { QrCodeView } from './QrCodeView';
@@ -62,12 +62,14 @@ export const CustomerItemsView: React.FC<CustomerItemsViewProps> = ({
     e.preventDefault();
     if (!editingOrder) return;
     try {
-      await updateDoc(doc(db, 'orders', editingOrder.id), {
-        storageLocation: editRack.trim(),
-        stainNotes: editStains.trim(),
-        itemContents: editContents.trim(),
-        updatedAt: serverTimestamp(),
-      });
+      await runWithVerifiedTokenRetry(() =>
+        updateDoc(doc(db, 'orders', editingOrder.id), {
+          storageLocation: editRack.trim().slice(0, 80),
+          stainNotes: editStains.trim().slice(0, 300),
+          itemContents: editContents.trim().slice(0, 400),
+          updatedAt: serverTimestamp(),
+        }),
+      );
       setEditingOrder(null);
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `orders/${editingOrder.id}`);

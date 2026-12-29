@@ -28,6 +28,31 @@ export async function ensureFreshVerifiedToken(targetUser: User | null = auth.cu
   }
 }
 
+export function isPermissionDeniedError(err: unknown): boolean {
+  const code = (err as { code?: string })?.code || '';
+  const msg = err instanceof Error ? err.message : String(err);
+  return code === 'permission-denied' || msg.includes('Missing or insufficient permissions');
+}
+
+export async function runWithVerifiedTokenRetry<T>(fn: () => Promise<T>): Promise<T> {
+  const currentUser = auth.currentUser;
+  if (currentUser) {
+    await ensureFreshVerifiedToken(currentUser);
+  }
+  try {
+    return await fn();
+  } catch (err) {
+    if (!currentUser || !isPermissionDeniedError(err)) throw err;
+    try {
+      await currentUser.getIdToken(true);
+      await ensureFreshVerifiedToken(currentUser);
+    } catch {
+      throw err;
+    }
+    return await fn();
+  }
+}
+
 export enum OperationType {
   CREATE = 'create',
   UPDATE = 'update',

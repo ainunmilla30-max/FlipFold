@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { Camera, CameraOff, CheckCircle2, MessageCircle, Printer, Search } from 'lucide-react';
-import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { db, handleFirestoreError, OperationType, runWithVerifiedTokenRetry } from '../lib/firebase';
 import { buildWhatsAppLink } from '../lib/exportUtils';
 import type { AppSettings, LaundryOrder, OrderStatus, UserProfile } from '../types';
 import { formatMoney, ORDER_STATUSES, statusColor, statusLabel } from '../types';
@@ -94,10 +94,12 @@ export const BarcodeScannerView: React.FC<BarcodeScannerViewProps> = ({
 
   const handleQuickStatus = async (order: LaundryOrder, status: OrderStatus) => {
     try {
-      await updateDoc(doc(db, 'orders', order.id), {
-        status,
-        updatedAt: serverTimestamp(),
-      });
+      await runWithVerifiedTokenRetry(() =>
+        updateDoc(doc(db, 'orders', order.id), {
+          status,
+          updatedAt: serverTimestamp(),
+        }),
+      );
       setMatchedOrder({ ...order, status });
       setNotice(`Status ${order.txNumber} diperbarui menjadi "${statusLabel(status)}".`);
     } catch (err) {

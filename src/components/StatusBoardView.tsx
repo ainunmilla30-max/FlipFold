@@ -17,7 +17,7 @@ import {
   Wind,
   X,
 } from 'lucide-react';
-import { db, handleFirestoreError, OperationType, safeId } from '../lib/firebase';
+import { db, handleFirestoreError, OperationType, runWithVerifiedTokenRetry, safeId } from '../lib/firebase';
 import { buildWhatsAppLink, compressImageToDataUrl } from '../lib/exportUtils';
 import type {
   AppSettings,
@@ -61,6 +61,7 @@ export const StatusBoardView: React.FC<StatusBoardViewProps> = ({
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [paymentFilter, setPaymentFilter] = useState<string>('all');
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [photoModalOrder, setPhotoModalOrder] = useState<LaundryOrder | null>(null);
   const [orderPhotos, setOrderPhotos] = useState<OrderPhoto[]>([]);
   const [loadingPhotos, setLoadingPhotos] = useState(false);
@@ -116,29 +117,76 @@ export const StatusBoardView: React.FC<StatusBoardViewProps> = ({
     picked_up: { icon: <CheckCircle2 className="w-4 h-4" />, bg: 'bg-[#EEF2F7] text-[#5A6B82]', bar: 'bg-[#5A6B82]', border: 'border-[#5A6B82]' },
   };
 
+  const reportActionError = (err: unknown, op: OperationType, path: string) => {
+    let msg = `Gagal memperbarui ${path}. Silakan coba lagi.`;
+    try {
+      handleFirestoreError(err, op, path);
+    } catch (wrappedErr) {
+      if (wrappedErr instanceof Error) {
+        try {
+          const parsed = JSON.parse(wrappedErr.message);
+          if (parsed?.error) {
+            msg = `Kesalahan ${String(parsed.operationType || op).toUpperCase()} pada ${parsed.path || path}: ${parsed.error}`;
+          }
+        } catch {
+          msg = wrappedErr.message;
+        }
+      }
+    }
+    setActionError(msg);
+  };
+
+  const buildActivityLogPayload = (
+    logId: string,
+    order: LaundryOrder,
+    action: string,
+    details: string,
+  ) => ({
+    id: logId,
+    actorUid: profile.uid,
+    actorName: (profile.displayName || 'Staf').trim().slice(0, 100) || 'Staf',
+    actorRole: (profile.role || 'staff').slice(0, 40),
+    outletId: (order.outletId || 'outlet-main').slice(0, 128),
+    action: action.slice(0, 120),
+    targetType: 'order',
+    targetId: order.id.slice(0, 128),
+    details: details.slice(0, 300),
+    createdAt: serverTimestamp(),
+  });
+
   const updateOrderStatus = async (order: LaundryOrder, nextStatus: OrderStatus) => {
     if (order.status === 'picked_up' && profile.role !== 'administrator' && profile.role !== 'manager') return;
+    setActionError(null);
     setUpdatingId(order.id);
+    let stepOp = OperationType.UPDATE;
+    let stepPath = `orders/${order.id}`;
     try {
-      await updateDoc(doc(db, 'orders', order.id), {
-        status: nextStatus,
-        updatedAt: serverTimestamp(),
-      });
+      await runWithVerifiedTokenRetry(() =>
+        updateDoc(doc(db, 'orders', order.id), {
+          status: nextStatus,
+          updatedAt: serverTimestamp(),
+        }),
+      );
       const logId = safeId('log');
-      await setDoc(doc(db, 'activityLogs', logId), {
-        id: logId,
-        actorUid: profile.uid,
-        actorName: profile.displayName,
-        actorRole: profile.role,
-        outletId: order.outletId,
-        action: `Status pesanan diubah ke ${statusLabel(nextStatus)}`,
-        targetType: 'order',
-        targetId: order.id,
-        details: `${order.txNumber} (${order.customerName})`,
-        createdAt: serverTimestamp(),
-      });
+      stepOp = OperationType.CREATE;
+      stepPath = `activityLogs/${logId}`;
+      try {
+        await runWithVerifiedTokenRetry(() =>
+          setDoc(
+            doc(db, 'activityLogs', logId),
+            buildActivityLogPayload(
+              logId,
+              order,
+              `Status pesanan diubah ke ${statusLabel(nextStatus)}`,
+              `${order.txNumber} (${order.customerName})`,
+            ),
+          ),
+        );
+      } catch (logErr) {
+        console.warn('Catatan aktivitas gagal disimpan:', logErr);
+      }
     } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `orders/${order.id}`);
+      reportActionError(err, stepOp, stepPath);
     } finally {
       setUpdatingId(null);
     }
@@ -146,44 +194,55 @@ export const StatusBoardView: React.FC<StatusBoardViewProps> = ({
 
   const settleBalance = async (order: LaundryOrder) => {
     if (profile.role === 'staff' || order.remainingBalance <= 0) return;
+    setActionError(null);
     setUpdatingId(order.id);
+    let stepOp = OperationType.UPDATE;
+    let stepPath = `orders/${order.id}`;
     try {
-      await updateDoc(doc(db, 'orders', order.id), {
-        paidAmount: order.totalAmount,
-        remainingBalance: 0,
-        paymentStatus: 'paid',
-        paymentType: 'full',
-        updatedAt: serverTimestamp(),
-      });
+      await runWithVerifiedTokenRetry(() =>
+        updateDoc(doc(db, 'orders', order.id), {
+          paidAmount: Math.max(0, order.totalAmount),
+          remainingBalance: 0,
+          paymentStatus: 'paid',
+          paymentType: 'full',
+          updatedAt: serverTimestamp(),
+        }),
+      );
       const logId = safeId('log');
-      await setDoc(doc(db, 'activityLogs', logId), {
-        id: logId,
-        actorUid: profile.uid,
-        actorName: profile.displayName,
-        actorRole: profile.role,
-        outletId: order.outletId,
-        action: 'Melunasi sisa tagihan pesanan',
-        targetType: 'order',
-        targetId: order.id,
-        details: `${order.txNumber} · Dibayar ${formatMoney(order.remainingBalance, sym)}`,
-        createdAt: serverTimestamp(),
-      });
+      stepOp = OperationType.CREATE;
+      stepPath = `activityLogs/${logId}`;
+      try {
+        await runWithVerifiedTokenRetry(() =>
+          setDoc(
+            doc(db, 'activityLogs', logId),
+            buildActivityLogPayload(
+              logId,
+              order,
+              'Melunasi sisa tagihan pesanan',
+              `${order.txNumber} · Dibayar ${formatMoney(order.remainingBalance, sym)}`,
+            ),
+          ),
+        );
+      } catch (logErr) {
+        console.warn('Catatan aktivitas pelunasan gagal disimpan:', logErr);
+      }
     } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `orders/${order.id}`);
+      reportActionError(err, stepOp, stepPath);
     } finally {
       setUpdatingId(null);
     }
   };
 
   const openPhotos = async (order: LaundryOrder) => {
+    setActionError(null);
     setPhotoModalOrder(order);
     setLoadingPhotos(true);
     try {
       const q = query(collectionRef(), where('orderId', '==', order.id), limit(10));
-      const snap = await getDocs(q);
+      const snap = await runWithVerifiedTokenRetry(() => getDocs(q));
       setOrderPhotos(snap.docs.map((d) => ({ id: d.id, ...(d.data() as OrderPhoto) })));
     } catch (err) {
-      handleFirestoreError(err, OperationType.LIST, 'orderPhotos');
+      reportActionError(err, OperationType.LIST, 'orderPhotos');
     } finally {
       setLoadingPhotos(false);
     }
@@ -192,26 +251,36 @@ export const StatusBoardView: React.FC<StatusBoardViewProps> = ({
   const uploadStatusPhoto = async (order: LaundryOrder, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setActionError(null);
+    let stepOp = OperationType.CREATE;
+    let stepPath = 'orderPhotos';
     try {
       const dataUrl = await compressImageToDataUrl(file, 640, 0.65);
       const photoId = safeId('ph');
-      await setDoc(doc(db, 'orderPhotos', photoId), {
-        orderId: order.id,
-        dataUrl,
-        caption: `Foto proses: ${statusLabel(order.status)}`,
-        uploadedBy: profile.uid,
-        createdAt: serverTimestamp(),
-      });
-      await updateDoc(doc(db, 'orders', order.id), {
-        hasPhoto: true,
-        updatedAt: serverTimestamp(),
-      });
+      stepPath = `orderPhotos/${photoId}`;
+      await runWithVerifiedTokenRetry(() =>
+        setDoc(doc(db, 'orderPhotos', photoId), {
+          orderId: order.id,
+          dataUrl,
+          caption: `Foto proses: ${statusLabel(order.status)}`.slice(0, 140),
+          uploadedBy: profile.uid,
+          createdAt: serverTimestamp(),
+        }),
+      );
+      stepOp = OperationType.UPDATE;
+      stepPath = `orders/${order.id}`;
+      await runWithVerifiedTokenRetry(() =>
+        updateDoc(doc(db, 'orders', order.id), {
+          hasPhoto: true,
+          updatedAt: serverTimestamp(),
+        }),
+      );
       setOrderPhotos((prev) => [
         { id: photoId, orderId: order.id, dataUrl, caption: `Foto proses: ${statusLabel(order.status)}`, uploadedBy: profile.uid },
         ...prev,
       ]);
     } catch (err) {
-      handleFirestoreError(err, OperationType.CREATE, 'orderPhotos');
+      reportActionError(err, stepOp, stepPath);
     }
   };
 
@@ -262,6 +331,20 @@ export const StatusBoardView: React.FC<StatusBoardViewProps> = ({
           </button>
         </div>
       </div>
+
+      {actionError && (
+        <div className="flex items-start justify-between gap-3 rounded-xl bg-[#FDECEE] border border-[#F5C6CD] px-4 py-3 text-xs text-[#9E2A3B]">
+          <span className="break-words">{actionError}</span>
+          <button
+            type="button"
+            onClick={() => setActionError(null)}
+            className="p-0.5 rounded hover:bg-black/5 shrink-0"
+            aria-label="Tutup pesan kesalahan"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Diagram Alur Proses Laundry */}
       <div className="bg-white border border-[#E2EAF3] rounded-2xl p-5 space-y-4">
