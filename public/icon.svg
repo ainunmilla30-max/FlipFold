@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2F80ED"/>
+      <stop offset="65%" stop-color="#5B7CFA"/>
+      <stop offset="100%" stop-color="#7C5CFA"/>
+    </linearGradient>
+    <linearGradient id="foldTop" x1="120" y1="120" x2="380" y2="210" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E6F1FF"/>
+    </linearGradient>
+    <linearGradient id="foldMid" x1="120" y1="220" x2="340" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EBF4FF"/>
+      <stop offset="100%" stop-color="#C8E1FF"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Folded laundry forming letter F -->
+  <path d="M138 148C138 130.327 152.327 116 170 116H348C365.673 116 380 130.327 380 148V172C380 189.673 365.673 204 348 204H224V116" fill="url(#foldTop)"/>
+  <path d="M138 148C138 130.327 152.327 116 170 116H226V366C226 383.673 211.673 398 194 398H170C152.327 398 138 383.673 138 366V148Z" fill="#FFFFFF"/>
+  <path d="M178 232H310C327.673 232 342 246.327 342 264V274C342 291.673 327.673 306 310 306H178V232Z" fill="url(#foldMid)"/>
+  <!-- Subtle crisp fold crease line -->
+  <path d="M226 116V204" stroke="#B8D5FA" stroke-width="4"/>
+  <!-- Water bubbles accent -->
+  <circle cx="368" cy="240" r="22" fill="#D5F6EB" fill-opacity="0.92"/>
+  <circle cx="332" cy="356" r="30" fill="#FFFFFF" fill-opacity="0.32"/>
+  <circle cx="322" cy="346" r="8" fill="#FFFFFF" fill-opacity="0.85"/>
+  <circle cx="390" cy="306" r="14" fill="#FFFFFF" fill-opacity="0.5"/>
+  <circle cx="404" cy="184" r="11" fill="#D5F6EB" fill-opacity="0.85"/>
+</svg>

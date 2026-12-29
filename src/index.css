@@ -1,0 +1,483 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Outfit", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-ff-bg: #F6F9FC;
+  --color-ff-surface: #FFFFFF;
+  --color-ff-tint: #EEF5FC;
+  --color-ff-ink: #142033;
+  --color-ff-muted: #5A6B82;
+  --color-ff-line: #E2EAF3;
+
+  --color-ff-blue: #2F80ED;
+  --color-ff-blue-soft: #E8F2FE;
+  --color-ff-purple: #7C5CFA;
+  --color-ff-purple-soft: #F1EDFF;
+  --color-ff-green: #16A37A;
+  --color-ff-green-soft: #E7F7F1;
+  --color-ff-amber: #C97A10;
+  --color-ff-amber-soft: #FDF3E3;
+  --color-ff-rose: #D6455D;
+  --color-ff-rose-soft: #FDECEE;
+}
+
+:root,
+[data-theme="light-blue"] {
+  --ff-bg: #F6F9FC;
+  --ff-surface: #FFFFFF;
+  --ff-surface-alt: #F9FBFE;
+  --ff-tint: #EEF5FC;
+  --ff-tab-bg: #E9EFF6;
+  --ff-ink: #142033;
+  --ff-muted: #5A6B82;
+  --ff-line: #E2EAF3;
+  --ff-divider: #EEF2F7;
+  --ff-blue: #2F80ED;
+  --ff-blue-soft: #E8F2FE;
+  --ff-purple: #7C5CFA;
+  --ff-purple-soft: #F1EDFF;
+  --ff-green: #16A37A;
+  --ff-green-soft: #E7F7F1;
+  --ff-green-ink: #16654D;
+  --ff-amber: #C97A10;
+  --ff-amber-soft: #FDF3E3;
+  --ff-amber-ink: #9A5D0A;
+  --ff-rose: #D6455D;
+  --ff-rose-soft: #FDECEE;
+  --ff-rose-ink: #9E2A3B;
+}
+
+[data-theme="light-lavender"] {
+  --ff-bg: #F7F5FD;
+  --ff-surface: #FFFFFF;
+  --ff-surface-alt: #FBF9FF;
+  --ff-tint: #F0EBFA;
+  --ff-tab-bg: #EBE6F7;
+  --ff-ink: #1D1838;
+  --ff-muted: #625A82;
+  --ff-line: #E4DEF2;
+  --ff-divider: #EFEBF8;
+  --ff-blue: #6D5CE7;
+  --ff-blue-soft: #EFEBFF;
+  --ff-purple: #7C5CFA;
+  --ff-purple-soft: #F1EDFF;
+  --ff-green: #16A37A;
+  --ff-green-soft: #E7F7F1;
+  --ff-green-ink: #16654D;
+  --ff-amber: #C97A10;
+  --ff-amber-soft: #FDF3E3;
+  --ff-amber-ink: #9A5D0A;
+  --ff-rose: #D6455D;
+  --ff-rose-soft: #FDECEE;
+  --ff-rose-ink: #9E2A3B;
+}
+
+[data-theme="light-mint"] {
+  --ff-bg: #F4FAF7;
+  --ff-surface: #FFFFFF;
+  --ff-surface-alt: #F8FCFA;
+  --ff-tint: #E7F4EE;
+  --ff-tab-bg: #E2F1EA;
+  --ff-ink: #122B24;
+  --ff-muted: #4F6F65;
+  --ff-line: #D8EAE2;
+  --ff-divider: #E7F2ED;
+  --ff-blue: #16A37A;
+  --ff-blue-soft: #E4F6EF;
+  --ff-purple: #2F80ED;
+  --ff-purple-soft: #E8F2FE;
+  --ff-green: #149670;
+  --ff-green-soft: #E5F6EE;
+  --ff-green-ink: #0F6049;
+  --ff-amber: #C97A10;
+  --ff-amber-soft: #FDF3E3;
+  --ff-amber-ink: #9A5D0A;
+  --ff-rose: #D6455D;
+  --ff-rose-soft: #FDECEE;
+  --ff-rose-ink: #9E2A3B;
+}
+
+[data-theme="dark-slate"] {
+  color-scheme: dark;
+  --ff-bg: #0E1525;
+  --ff-surface: #151E32;
+  --ff-surface-alt: #1A253D;
+  --ff-tint: #1E2C47;
+  --ff-tab-bg: #10182A;
+  --ff-ink: #EDF2FA;
+  --ff-muted: #98A9C2;
+  --ff-line: #273552;
+  --ff-divider: #1F2C46;
+  --ff-blue: #5A9CFF;
+  --ff-blue-soft: #1B2E4D;
+  --ff-purple: #9B84FF;
+  --ff-purple-soft: #271E4D;
+  --ff-green: #2CC899;
+  --ff-green-soft: #12332B;
+  --ff-green-ink: #6FE3BF;
+  --ff-amber: #F0AA46;
+  --ff-amber-soft: #382A14;
+  --ff-amber-ink: #F5C77E;
+  --ff-rose: #F16D82;
+  --ff-rose-soft: #3D1A22;
+  --ff-rose-ink: #F6A3B0;
+}
+
+[data-theme="dark-indigo"] {
+  color-scheme: dark;
+  --ff-bg: #110E24;
+  --ff-surface: #1A1535;
+  --ff-surface-alt: #211B42;
+  --ff-tint: #28204E;
+  --ff-tab-bg: #14102B;
+  --ff-ink: #F2EEFF;
+  --ff-muted: #AAA0CE;
+  --ff-line: #33295E;
+  --ff-divider: #261E4A;
+  --ff-blue: #9B84FF;
+  --ff-blue-soft: #2B2054;
+  --ff-purple: #6EA8FF;
+  --ff-purple-soft: #1B2A52;
+  --ff-green: #30CCA0;
+  --ff-green-soft: #14332C;
+  --ff-green-ink: #72E4C4;
+  --ff-amber: #F0AA46;
+  --ff-amber-soft: #3A2A15;
+  --ff-amber-ink: #F5C880;
+  --ff-rose: #F27289;
+  --ff-rose-soft: #3E1A27;
+  --ff-rose-ink: #F6A7B5;
+}
+
+[data-theme="dark-forest"] {
+  color-scheme: dark;
+  --ff-bg: #0C1916;
+  --ff-surface: #122420;
+  --ff-surface-alt: #172E29;
+  --ff-tint: #1C3731;
+  --ff-tab-bg: #0E1D1A;
+  --ff-ink: #E8F5F1;
+  --ff-muted: #8EB4A8;
+  --ff-line: #25433C;
+  --ff-divider: #1B332E;
+  --ff-blue: #34C89E;
+  --ff-blue-soft: #14382F;
+  --ff-purple: #69A4FF;
+  --ff-purple-soft: #182E4C;
+  --ff-green: #3AD4A8;
+  --ff-green-soft: #123B31;
+  --ff-green-ink: #7BE8C7;
+  --ff-amber: #F0AA46;
+  --ff-amber-soft: #372B14;
+  --ff-amber-ink: #F5C880;
+  --ff-rose: #F07385;
+  --ff-rose-soft: #3B1C23;
+  --ff-rose-ink: #F5A8B3;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--ff-bg);
+    color: var(--ff-ink);
+    transition: background-color 220ms ease, color 220ms ease;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Automatic theme overrides for consistent light & dark palettes */
+[data-theme] .bg-white { background-color: var(--ff-surface); }
+[data-theme] .bg-\[\#F6F9FC\] { background-color: var(--ff-bg); }
+[data-theme] .bg-\[\#EEF5FC\] { background-color: var(--ff-tint); }
+[data-theme] .bg-\[\#E9EFF6\] { background-color: var(--ff-tab-bg); }
+[data-theme] .bg-\[\#F9FBFE\] { background-color: var(--ff-surface-alt); }
+[data-theme] .bg-\[\#EEF2F7\] { background-color: var(--ff-divider); }
+[data-theme] .bg-\[\#EEF3F9\]\/60 { background-color: color-mix(in srgb, var(--ff-tint) 65%, transparent); }
+[data-theme] .bg-white\/95 { background-color: color-mix(in srgb, var(--ff-surface) 94%, transparent); }
+
+[data-theme] .hover\:bg-\[\#F6F9FC\]:hover { background-color: var(--ff-bg); }
+[data-theme] .hover\:bg-\[\#EEF5FC\]:hover { background-color: var(--ff-tint); }
+[data-theme] .hover\:bg-\[\#F9FBFE\]:hover { background-color: var(--ff-surface-alt); }
+
+[data-theme] .text-\[\#142033\] { color: var(--ff-ink); }
+[data-theme] .text-\[\#5A6B82\] { color: var(--ff-muted); }
+[data-theme] .text-\[\#8393A7\] { color: var(--ff-muted); }
+[data-theme] .text-\[\#2F80ED\] { color: var(--ff-blue); }
+[data-theme] .text-\[\#7C5CFA\] { color: var(--ff-purple); }
+[data-theme] .text-\[\#16654D\] { color: var(--ff-green-ink); }
+[data-theme] .text-\[\#9A5D0A\] { color: var(--ff-amber-ink); }
+[data-theme] .text-\[\#9E2A3B\] { color: var(--ff-rose-ink); }
+[data-theme="dark-slate"] .text-\[\#4C2EC4\],
+[data-theme="dark-indigo"] .text-\[\#4C2EC4\],
+[data-theme="dark-forest"] .text-\[\#4C2EC4\] { color: #C6B7FF; }
+
+[data-theme] .border-\[\#E2EAF3\] { border-color: var(--ff-line); }
+[data-theme] .border-\[\#CBD7E6\] { border-color: var(--ff-line); }
+[data-theme] .divide-\[\#EEF2F7\] > :not(:first-child) { border-color: var(--ff-divider); }
+
+[data-theme] .bg-\[\#E8F2FE\] { background-color: var(--ff-blue-soft); }
+[data-theme] .bg-\[\#F1EDFF\] { background-color: var(--ff-purple-soft); }
+[data-theme] .bg-\[\#E7F7F1\] { background-color: var(--ff-green-soft); }
+[data-theme] .bg-\[\#FDF3E3\] { background-color: var(--ff-amber-soft); }
+[data-theme] .bg-\[\#FDECEE\] { background-color: var(--ff-rose-soft); }
+[data-theme] .border-\[\#BFEBD9\] { border-color: color-mix(in srgb, var(--ff-green) 40%, transparent); }
+[data-theme] .border-\[\#F5C6CD\] { border-color: color-mix(in srgb, var(--ff-rose) 40%, transparent); }
+[data-theme] .border-\[\#D4E6FC\] { border-color: color-mix(in srgb, var(--ff-blue) 40%, transparent); }
+
+[data-theme^="dark-"] input:not([type="color"]):not([type="checkbox"]):not([type="file"]),
+[data-theme^="dark-"] select,
+[data-theme^="dark-"] textarea {
+  background-color: var(--ff-surface-alt);
+  color: var(--ff-ink);
+  border-color: var(--ff-line);
+}
+
+[data-theme^="dark-"] input::placeholder,
+[data-theme^="dark-"] textarea::placeholder {
+  color: color-mix(in srgb, var(--ff-muted) 75%, transparent);
+}
+
+/* Always keep printable thermal receipt on crisp white paper */
+[data-theme] #thermal-receipt-print {
+  background-color: #FFFFFF !important;
+  color: #142033 !important;
+  border-color: #CBD7E6 !important;
+}
+[data-theme] #thermal-receipt-print .text-\[\#142033\] { color: #142033 !important; }
+[data-theme] #thermal-receipt-print .text-\[\#5A6B82\] { color: #5A6B82 !important; }
+
+/* Smooth subtle animations respecting reduced motion */
+@keyframes ff-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ff-dashboard-enter {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ff-logo-enter {
+  0% {
+    opacity: 0;
+    transform: scale(0.72) rotate(-10deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.06) rotate(2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes ff-logo-float {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(1.2deg);
+  }
+}
+
+@keyframes ff-logo-flip {
+  0%, 100% {
+    transform: perspective(600px) rotateY(0deg) scale(1);
+  }
+  45% {
+    transform: perspective(600px) rotateY(14deg) scale(1.04);
+  }
+  75% {
+    transform: perspective(600px) rotateY(-10deg) scale(1.02);
+  }
+}
+
+@keyframes ff-logo-breathe {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+@keyframes ff-ripple-ring {
+  0% {
+    transform: scale(0.88);
+    opacity: 0.72;
+  }
+  100% {
+    transform: scale(1.52);
+    opacity: 0;
+  }
+}
+
+@keyframes ff-orbit-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ff-bubble-rise {
+  0% {
+    transform: translateY(8px) scale(0.6);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(-28px) scale(1.1);
+    opacity: 0;
+  }
+}
+
+@keyframes ff-transition-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes ff-transition-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
+
+.ff-animate-in {
+  animation: ff-fade-in 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.ff-dashboard-enter {
+  animation: ff-dashboard-enter 480ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.ff-logo-enter {
+  animation: ff-logo-enter 460ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.ff-logo-anim-float {
+  animation: ff-logo-float 3.6s ease-in-out infinite;
+}
+
+.ff-logo-anim-flip {
+  animation: ff-logo-flip 4.2s ease-in-out infinite;
+}
+
+.ff-logo-anim-breathe {
+  animation: ff-logo-breathe 2.8s ease-in-out infinite;
+}
+
+.ff-ripple-ring {
+  animation: ff-ripple-ring 2.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.ff-ripple-ring-delayed {
+  animation: ff-ripple-ring 2.6s cubic-bezier(0.16, 1, 0.3, 1) 1.3s infinite;
+}
+
+.ff-orbit-spin {
+  animation: ff-orbit-spin 8s linear infinite;
+}
+
+.ff-bubble-rise-1 {
+  animation: ff-bubble-rise 2.9s ease-out infinite;
+}
+
+.ff-bubble-rise-2 {
+  animation: ff-bubble-rise 3.4s ease-out 0.9s infinite;
+}
+
+.ff-bubble-rise-3 {
+  animation: ff-bubble-rise 2.6s ease-out 1.7s infinite;
+}
+
+.ff-transition-bar {
+  transform-origin: left center;
+  animation: ff-transition-progress 1150ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ff-transition-exit {
+  animation: ff-transition-out 360ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ff-animate-in,
+  .ff-dashboard-enter,
+  .ff-logo-enter,
+  .ff-logo-anim-float,
+  .ff-logo-anim-flip,
+  .ff-logo-anim-breathe,
+  .ff-ripple-ring,
+  .ff-ripple-ring-delayed,
+  .ff-orbit-spin,
+  .ff-bubble-rise-1,
+  .ff-bubble-rise-2,
+  .ff-bubble-rise-3,
+  .ff-transition-bar,
+  .ff-transition-exit {
+    animation: none !important;
+  }
+}
+
+/* Thermal Receipt print layout */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #thermal-receipt-print,
+  #thermal-receipt-print * {
+    visibility: visible;
+  }
+  #thermal-receipt-print {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 80mm;
+    padding: 8mm;
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+}
+
+/* Safe area padding for mobile bottom nav */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}

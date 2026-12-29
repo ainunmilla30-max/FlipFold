@@ -1,0 +1,510 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core identity & validation primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'ainunmilla30@gmail.com';
+    }
+
+    function userDocPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function hasUserProfile() {
+      return isSignedIn() && exists(userDocPath(request.auth.uid));
+    }
+
+    function currentRole() {
+      return isBootstrappedAdmin()
+        ? 'administrator'
+        : (hasUserProfile() ? get(userDocPath(request.auth.uid)).data.role : 'none');
+    }
+
+    function userOutletId() {
+      return hasUserProfile() ? get(userDocPath(request.auth.uid)).data.outletId : '';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (isVerified() && (
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+          || currentRole() == 'administrator'
+        ));
+    }
+
+    function isManager() {
+      return isAdmin() || (isVerified() && currentRole() == 'manager');
+    }
+
+    function isCashier() {
+      return isManager() || (isVerified() && currentRole() == 'cashier');
+    }
+
+    function isStaffOrHigher() {
+      return isCashier() || (isVerified() && currentRole() == 'staff');
+    }
+
+    function isOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isReqString(data, key, minLen, maxLen) {
+      return (key in data) && data[key] is string && data[key].size() >= minLen && data[key].size() <= maxLen;
+    }
+
+    function isNonNegNumber(data, key) {
+      return (key in data) && (data[key] is int || data[key] is float) && data[key] >= 0;
+    }
+
+    function isOptNumber(data, key) {
+      return !(key in data) || ((data[key] is int || data[key] is float) && data[key] >= 0);
+    }
+
+    // Validation Blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'outletId', 'employmentStatus', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'userIdCode', 'email', 'displayName', 'phone', 'address', 'role', 'outletId', 'employmentStatus', 'joinDate', 'photoUrl', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && isOptString(data, 'userIdCode', 40)
+        && isReqString(data, 'email', 3, 160)
+        && isReqString(data, 'displayName', 1, 100)
+        && isOptString(data, 'phone', 40)
+        && isOptString(data, 'address', 240)
+        && (data.role in ['administrator', 'manager', 'cashier', 'staff'])
+        && isReqString(data, 'outletId', 1, 128)
+        && (data.employmentStatus in ['active', 'inactive', 'leave'])
+        && isOptString(data, 'joinDate', 32)
+        && isOptString(data, 'photoUrl', 500)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOutlet(data) {
+      return data.keys().hasAll(['id', 'name', 'code', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'code', 'address', 'phone', 'managerName', 'openHours', 'active', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isReqString(data, 'name', 2, 100)
+        && isReqString(data, 'code', 2, 20)
+        && isOptString(data, 'address', 240)
+        && isOptString(data, 'phone', 40)
+        && isOptString(data, 'managerName', 100)
+        && isOptString(data, 'openHours', 80)
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCatalogItem(data) {
+      return data.keys().hasAll(['id', 'kind', 'name', 'unit', 'price', 'active', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'kind', 'name', 'description', 'unit', 'price', 'durationHours', 'active', 'sortOrder', 'updatedAt'])
+        && isValidId(data.id)
+        && (data.kind in ['package', 'monthly', 'addon', 'discount', 'surcharge'])
+        && isReqString(data, 'name', 1, 100)
+        && isOptString(data, 'description', 240)
+        && isReqString(data, 'unit', 1, 30)
+        && isNonNegNumber(data, 'price')
+        && isOptNumber(data, 'durationHours')
+        && data.active is bool
+        && isOptNumber(data, 'sortOrder')
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLaundryOrder(data) {
+      return data.keys().hasAll([
+          'id', 'txNumber', 'barcode', 'outletId', 'cashierUid', 'customerName',
+          'weightKg', 'totalAmount', 'paymentType', 'paidAmount', 'remainingBalance',
+          'paymentMethod', 'paymentStatus', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'txNumber', 'barcode', 'outletId', 'outletName', 'cashierUid', 'cashierName',
+          'customerName', 'customerPhone', 'weightKg', 'packageId', 'packageName', 'packagePrice',
+          'monthlyPackageName', 'addonsSummary', 'addonsTotal', 'discountAmount', 'surchargeAmount',
+          'subtotal', 'totalAmount', 'paymentType', 'paidAmount', 'remainingBalance',
+          'paymentMethod', 'paymentStatus', 'status', 'estimatedCompletion', 'requests',
+          'notes', 'itemContents', 'itemQuantity', 'stainNotes', 'storageLocation', 'hasPhoto',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isReqString(data, 'txNumber', 3, 48)
+        && isReqString(data, 'barcode', 3, 48)
+        && isReqString(data, 'outletId', 1, 128)
+        && isOptString(data, 'outletName', 100)
+        && isValidId(data.cashierUid)
+        && isOptString(data, 'cashierName', 100)
+        && isReqString(data, 'customerName', 1, 120)
+        && isOptString(data, 'customerPhone', 40)
+        && isNonNegNumber(data, 'weightKg')
+        && isOptString(data, 'packageId', 128)
+        && isOptString(data, 'packageName', 120)
+        && isOptNumber(data, 'packagePrice')
+        && isOptString(data, 'monthlyPackageName', 120)
+        && isOptString(data, 'addonsSummary', 400)
+        && isOptNumber(data, 'addonsTotal')
+        && isOptNumber(data, 'discountAmount')
+        && isOptNumber(data, 'surchargeAmount')
+        && isOptNumber(data, 'subtotal')
+        && isNonNegNumber(data, 'totalAmount')
+        && (data.paymentType in ['full', 'dp'])
+        && isNonNegNumber(data, 'paidAmount')
+        && isNonNegNumber(data, 'remainingBalance')
+        && (data.paymentMethod in ['cash', 'bank_transfer', 'qris', 'e_wallet'])
+        && (data.paymentStatus in ['paid', 'partial', 'unpaid'])
+        && (data.status in ['received', 'washing', 'drying', 'ironing', 'packing', 'ready', 'picked_up'])
+        && isOptString(data, 'estimatedCompletion', 64)
+        && isOptString(data, 'requests', 400)
+        && isOptString(data, 'notes', 400)
+        && isOptString(data, 'itemContents', 400)
+        && isOptNumber(data, 'itemQuantity')
+        && isOptString(data, 'stainNotes', 300)
+        && isOptString(data, 'storageLocation', 80)
+        && (!('hasPhoto' in data) || data.hasPhoto is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderPhoto(data) {
+      return data.keys().hasAll(['orderId', 'dataUrl', 'uploadedBy', 'createdAt'])
+        && data.keys().hasOnly(['orderId', 'dataUrl', 'caption', 'uploadedBy', 'createdAt'])
+        && isValidId(data.orderId)
+        && isReqString(data, 'dataUrl', 10, 250000)
+        && isOptString(data, 'caption', 140)
+        && isValidId(data.uploadedBy)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSideProduct(data) {
+      return data.keys().hasAll(['id', 'name', 'category', 'price', 'stock', 'active', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'category', 'price', 'cost', 'stock', 'discountPercent', 'sku', 'imageUrl', 'active', 'updatedAt'])
+        && isValidId(data.id)
+        && isReqString(data, 'name', 1, 100)
+        && isReqString(data, 'category', 1, 60)
+        && isNonNegNumber(data, 'price')
+        && isOptNumber(data, 'cost')
+        && isNonNegNumber(data, 'stock')
+        && isOptNumber(data, 'discountPercent')
+        && isOptString(data, 'sku', 40)
+        && isOptString(data, 'imageUrl', 200000)
+        && data.active is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSideOrder(data) {
+      return data.keys().hasAll(['id', 'txNumber', 'outletId', 'cashierUid', 'itemsSummary', 'itemCount', 'totalAmount', 'paymentMethod', 'createdAt'])
+        && data.keys().hasOnly(['id', 'txNumber', 'outletId', 'outletName', 'cashierUid', 'cashierName', 'customerName', 'itemsSummary', 'itemCount', 'subtotal', 'discountAmount', 'totalAmount', 'paymentMethod', 'createdAt'])
+        && isValidId(data.id)
+        && isReqString(data, 'txNumber', 3, 48)
+        && isReqString(data, 'outletId', 1, 128)
+        && isOptString(data, 'outletName', 100)
+        && isValidId(data.cashierUid)
+        && isOptString(data, 'cashierName', 100)
+        && isOptString(data, 'customerName', 100)
+        && isReqString(data, 'itemsSummary', 1, 500)
+        && isNonNegNumber(data, 'itemCount')
+        && isOptNumber(data, 'subtotal')
+        && isOptNumber(data, 'discountAmount')
+        && isNonNegNumber(data, 'totalAmount')
+        && (data.paymentMethod in ['cash', 'bank_transfer', 'qris'])
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAttendance(data) {
+      return data.keys().hasAll(['id', 'userId', 'staffName', 'outletId', 'dateKey', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'staffName', 'role', 'outletId', 'dateKey', 'clockInAt', 'clockOutAt', 'status', 'notes', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && isReqString(data, 'staffName', 1, 100)
+        && isOptString(data, 'role', 40)
+        && isReqString(data, 'outletId', 1, 128)
+        && isReqString(data, 'dateKey', 8, 16)
+        && isOptString(data, 'clockInAt', 48)
+        && isOptString(data, 'clockOutAt', 48)
+        && (data.status in ['present', 'late', 'excused', 'absent'])
+        && isOptString(data, 'notes', 240)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll(['appName', 'tagline', 'currencySymbol', 'updatedAt'])
+        && data.keys().hasOnly([
+          'appName', 'tagline', 'brandPreset', 'currencySymbol', 'primaryColor', 'accentColor',
+          'qrisMerchantName', 'qrisPayload', 'whatsappNumber', 'whatsappTemplate',
+          'bluetoothPrinterName', 'wifiPrinterHost', 'wifiPrinterPort',
+          'receiptHeader', 'receiptFooter', 'notifyOnStatusChange', 'autoBackupEnabled',
+          'customLogoUrl', 'loginBackgroundUrl', 'logoAnimation', 'themeId',
+          'sideBusinessName', 'sideBusinessLogoUrl', 'updatedAt'
+        ])
+        && isReqString(data, 'appName', 1, 60)
+        && isReqString(data, 'tagline', 0, 120)
+        && (!('brandPreset' in data) || (data.brandPreset in ['flipfold', 'iamwork']))
+        && isReqString(data, 'currencySymbol', 1, 10)
+        && isOptString(data, 'primaryColor', 20)
+        && isOptString(data, 'accentColor', 20)
+        && isOptString(data, 'qrisMerchantName', 100)
+        && isOptString(data, 'qrisPayload', 300)
+        && isOptString(data, 'whatsappNumber', 30)
+        && isOptString(data, 'whatsappTemplate', 600)
+        && isOptString(data, 'bluetoothPrinterName', 80)
+        && isOptString(data, 'wifiPrinterHost', 80)
+        && isOptNumber(data, 'wifiPrinterPort')
+        && isOptString(data, 'receiptHeader', 200)
+        && isOptString(data, 'receiptFooter', 200)
+        && (!('notifyOnStatusChange' in data) || data.notifyOnStatusChange is bool)
+        && (!('autoBackupEnabled' in data) || data.autoBackupEnabled is bool)
+        && isOptString(data, 'customLogoUrl', 200000)
+        && isOptString(data, 'loginBackgroundUrl', 250000)
+        && (!('logoAnimation' in data) || (data.logoAnimation in ['float', 'ripple', 'orbit', 'flip', 'breathe']))
+        && (!('themeId' in data) || (data.themeId in ['light-blue', 'light-lavender', 'light-mint', 'dark-slate', 'dark-indigo', 'dark-forest']))
+        && isOptString(data, 'sideBusinessName', 80)
+        && isOptString(data, 'sideBusinessLogoUrl', 200000)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll(['id', 'actorUid', 'actorName', 'action', 'targetType', 'createdAt'])
+        && data.keys().hasOnly(['id', 'actorUid', 'actorName', 'actorRole', 'outletId', 'action', 'targetType', 'targetId', 'details', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.actorUid)
+        && isReqString(data, 'actorName', 1, 100)
+        && isOptString(data, 'actorRole', 40)
+        && isOptString(data, 'outletId', 128)
+        && isReqString(data, 'action', 1, 120)
+        && isReqString(data, 'targetType', 1, 60)
+        && isOptString(data, 'targetId', 128)
+        && isOptString(data, 'details', 300)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMeta(data) {
+      return data.keys().hasAll(['seeded', 'updatedAt'])
+        && data.keys().hasOnly(['seeded', 'updatedAt', 'seededBy'])
+        && data.seeded is bool
+        && isOptString(data, 'seededBy', 128)
+        && data.updatedAt is timestamp;
+    }
+
+    // Health check doc for startup connectivity test
+    match /test/{docId} {
+      allow get: if isValidId(docId);
+    }
+
+    // Admins registry
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && isVerified() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isValidId(userId) && isBootstrappedAdmin();
+    }
+
+    // Seed metadata sentinel
+    match /meta/{metaId} {
+      allow get: if isValidId(metaId) && isSignedIn();
+      allow create, update: if isValidId(metaId) && isAdmin() && isValidMeta(incoming());
+    }
+
+    // User profiles & RBAC (PII protected to owner, managers, and admins)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isManager());
+      allow list: if isManager();
+      allow create: if isValidId(userId)
+        && isSignedIn()
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && (
+          isAdmin()
+          || (
+            request.auth.uid == userId
+            && incoming().role == (isBootstrappedAdmin() ? 'administrator' : 'cashier')
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time
+          )
+        );
+      allow update: if isValidId(userId)
+        && isVerified()
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin()
+          || (isManager() && incoming().role != 'administrator' && existing().role != 'administrator'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'address', 'outletId', 'employmentStatus', 'joinDate', 'photoUrl', 'role', 'updatedAt']))
+          || (request.auth.uid == userId
+              && incoming().role == existing().role
+              && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'address', 'photoUrl', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isAdmin() && userId != request.auth.uid;
+    }
+
+    // Outlets
+    match /outlets/{outletId} {
+      allow get: if isValidId(outletId) && isSignedIn();
+      allow list: if isManager() || (isSignedIn() && resource.data.active in [true, false]);
+      allow create: if isValidId(outletId) && isAdmin() && isValidOutlet(incoming()) && incoming().id == outletId;
+      allow update: if isValidId(outletId) && isAdmin() && isValidOutlet(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(outletId) && isAdmin();
+    }
+
+    // Catalog (packages, monthly plans, addons, discounts, surcharges)
+    match /catalog/{itemId} {
+      allow get: if isValidId(itemId) && isSignedIn();
+      allow list: if isManager() || (isSignedIn() && resource.data.kind in ['package', 'monthly', 'addon', 'discount', 'surcharge']);
+      allow create: if isValidId(itemId) && isAdmin() && isValidCatalogItem(incoming()) && incoming().id == itemId;
+      allow update: if isValidId(itemId) && isAdmin() && isValidCatalogItem(incoming()) && incoming().id == existing().id;
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    // Laundry orders
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isSignedIn() && (isManager() || resource.data.outletId == userOutletId() || resource.data.cashierUid == request.auth.uid);
+      allow list: if isSignedIn() && (isManager() || resource.data.outletId == userOutletId() || resource.data.cashierUid == request.auth.uid);
+      allow create: if isValidId(orderId)
+        && isCashier()
+        && isValidLaundryOrder(incoming())
+        && incoming().id == orderId
+        && (incoming().cashierUid == request.auth.uid || isAdmin())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(orderId)
+        && isStaffOrHigher()
+        && isValidLaundryOrder(incoming())
+        && incoming().id == existing().id
+        && incoming().txNumber == existing().txNumber
+        && incoming().barcode == existing().barcode
+        && incoming().cashierUid == existing().cashierUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || isManager()
+          || (isCashier() && existing().status != 'picked_up'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'paymentType', 'paidAmount', 'remainingBalance', 'paymentMethod', 'paymentStatus',
+                'estimatedCompletion', 'requests', 'notes', 'itemContents', 'itemQuantity', 'stainNotes',
+                'storageLocation', 'hasPhoto', 'updatedAt'
+              ]))
+          || (isStaffOrHigher() && existing().status != 'picked_up'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'storageLocation', 'stainNotes', 'hasPhoto', 'updatedAt']))
+        );
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // Order photos (stored separately so main orders docs stay compact)
+    match /orderPhotos/{photoId} {
+      allow get: if isValidId(photoId) && isStaffOrHigher();
+      allow list: if isManager() || (isStaffOrHigher() && resource.data.orderId is string);
+      allow create: if isValidId(photoId)
+        && isStaffOrHigher()
+        && isValidOrderPhoto(incoming())
+        && incoming().uploadedBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow delete: if isValidId(photoId) && isManager();
+    }
+
+    // Side-business POS products
+    match /sideProducts/{productId} {
+      allow get: if isValidId(productId) && isSignedIn();
+      allow list: if isManager() || (isSignedIn() && resource.data.active in [true, false]);
+      allow create: if isValidId(productId) && isManager() && isValidSideProduct(incoming()) && incoming().id == productId;
+      allow update: if isValidId(productId)
+        && isValidSideProduct(incoming())
+        && incoming().id == existing().id
+        && (
+          isManager()
+          || (isCashier() && incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'updatedAt']))
+        );
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // Side-business POS orders
+    match /sideOrders/{orderId} {
+      allow get: if isValidId(orderId) && isSignedIn() && (isManager() || resource.data.cashierUid == request.auth.uid);
+      allow list: if isSignedIn() && (isManager() || resource.data.outletId == userOutletId() || resource.data.cashierUid == request.auth.uid);
+      allow create: if isValidId(orderId)
+        && isCashier()
+        && isValidSideOrder(incoming())
+        && incoming().id == orderId
+        && (incoming().cashierUid == request.auth.uid || isAdmin())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // Staff attendance
+    match /attendance/{recordId} {
+      allow get: if isValidId(recordId) && isSignedIn() && (isManager() || resource.data.userId == request.auth.uid);
+      allow list: if isSignedIn() && (isManager() || resource.data.userId == request.auth.uid);
+      allow create: if isValidId(recordId)
+        && isStaffOrHigher()
+        && isValidAttendance(incoming())
+        && incoming().id == recordId
+        && (incoming().userId == request.auth.uid || isManager())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(recordId)
+        && isStaffOrHigher()
+        && isValidAttendance(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && (
+          isManager()
+          || (resource.data.userId == request.auth.uid
+              && incoming().diff(existing()).affectedKeys().hasOnly(['clockOutAt', 'notes', 'updatedAt']))
+        );
+      allow delete: if isValidId(recordId) && isAdmin();
+    }
+
+    // Global settings
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.appName is string;
+      allow create: if isValidId(settingId) && isAdmin() && isValidSettings(incoming());
+      allow update: if isValidId(settingId)
+        && isValidSettings(incoming())
+        && (
+          isAdmin()
+          || (isManager() && incoming().diff(existing()).affectedKeys().hasOnly(['sideBusinessName', 'sideBusinessLogoUrl', 'updatedAt']))
+        );
+      allow delete: if false;
+    }
+
+    // Immutable operational audit logs
+    match /activityLogs/{logId} {
+      allow get: if isValidId(logId) && isManager();
+      allow list: if isManager();
+      allow create: if isValidId(logId)
+        && isStaffOrHigher()
+        && isValidActivityLog(incoming())
+        && incoming().id == logId
+        && incoming().actorUid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

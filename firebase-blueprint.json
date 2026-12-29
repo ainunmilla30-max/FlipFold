@@ -1,0 +1,242 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account, staff profile, and RBAC role assignment.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userIdCode": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "address": { "type": "string", "maxLength": 240 },
+        "role": { "type": "string", "enum": ["administrator", "manager", "cashier", "staff"] },
+        "outletId": { "type": "string", "maxLength": 128 },
+        "employmentStatus": { "type": "string", "enum": ["active", "inactive", "leave"] },
+        "joinDate": { "type": "string", "maxLength": 32 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "outletId", "employmentStatus", "createdAt", "updatedAt"]
+    },
+    "Outlet": {
+      "title": "Outlet",
+      "description": "Physical FlipFold Laundry branch outlet.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "code": { "type": "string", "minLength": 2, "maxLength": 20 },
+        "address": { "type": "string", "maxLength": 240 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "managerName": { "type": "string", "maxLength": 100 },
+        "openHours": { "type": "string", "maxLength": 80 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "code", "active", "createdAt", "updatedAt"]
+    },
+    "CatalogItem": {
+      "title": "CatalogItem",
+      "description": "Editable laundry package, monthly bundle, add-on service, discount, or surcharge.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["package", "monthly", "addon", "discount", "surcharge"] },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 240 },
+        "unit": { "type": "string", "maxLength": 30 },
+        "price": { "type": "number" },
+        "durationHours": { "type": "number" },
+        "active": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "kind", "name", "unit", "price", "active", "updatedAt"]
+    },
+    "LaundryOrder": {
+      "title": "LaundryOrder",
+      "description": "Laundry POS transaction with barcode, payment breakdown, processing status, and customer item tracking.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "txNumber": { "type": "string", "minLength": 3, "maxLength": 48 },
+        "barcode": { "type": "string", "minLength": 3, "maxLength": 48 },
+        "outletId": { "type": "string", "maxLength": 128 },
+        "outletName": { "type": "string", "maxLength": 100 },
+        "cashierUid": { "type": "string", "maxLength": 128 },
+        "cashierName": { "type": "string", "maxLength": 100 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "customerPhone": { "type": "string", "maxLength": 40 },
+        "weightKg": { "type": "number" },
+        "packageId": { "type": "string", "maxLength": 128 },
+        "packageName": { "type": "string", "maxLength": 120 },
+        "packagePrice": { "type": "number" },
+        "monthlyPackageName": { "type": "string", "maxLength": 120 },
+        "addonsSummary": { "type": "string", "maxLength": 400 },
+        "addonsTotal": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "surchargeAmount": { "type": "number" },
+        "subtotal": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "paymentType": { "type": "string", "enum": ["full", "dp"] },
+        "paidAmount": { "type": "number" },
+        "remainingBalance": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["cash", "bank_transfer", "qris", "e_wallet"] },
+        "paymentStatus": { "type": "string", "enum": ["paid", "partial", "unpaid"] },
+        "status": { "type": "string", "enum": ["received", "washing", "drying", "ironing", "packing", "ready", "picked_up"] },
+        "estimatedCompletion": { "type": "string", "maxLength": 64 },
+        "requests": { "type": "string", "maxLength": 400 },
+        "notes": { "type": "string", "maxLength": 400 },
+        "itemContents": { "type": "string", "maxLength": 400 },
+        "itemQuantity": { "type": "number" },
+        "stainNotes": { "type": "string", "maxLength": 300 },
+        "storageLocation": { "type": "string", "maxLength": 80 },
+        "hasPhoto": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "txNumber", "barcode", "outletId", "cashierUid", "customerName", "weightKg", "totalAmount", "paymentType", "paidAmount", "remainingBalance", "paymentMethod", "paymentStatus", "status", "createdAt", "updatedAt"]
+    },
+    "OrderPhoto": {
+      "title": "OrderPhoto",
+      "description": "Compressed thumbnail photo attached to a laundry order or status update.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "maxLength": 128 },
+        "dataUrl": { "type": "string", "maxLength": 250000 },
+        "caption": { "type": "string", "maxLength": 140 },
+        "uploadedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "dataUrl", "uploadedBy", "createdAt"]
+    },
+    "SideProduct": {
+      "title": "SideProduct",
+      "description": "Coffee, beverage, snack, or accessory sold in Side-Business POS.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "category": { "type": "string", "maxLength": 60 },
+        "price": { "type": "number" },
+        "cost": { "type": "number" },
+        "stock": { "type": "number" },
+        "discountPercent": { "type": "number" },
+        "sku": { "type": "string", "maxLength": 40 },
+        "imageUrl": { "type": "string", "maxLength": 200000 },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "category", "price", "stock", "active", "updatedAt"]
+    },
+    "SideOrder": {
+      "title": "SideOrder",
+      "description": "Transaction record for Side-Business POS sales.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "txNumber": { "type": "string", "minLength": 3, "maxLength": 48 },
+        "outletId": { "type": "string", "maxLength": 128 },
+        "outletName": { "type": "string", "maxLength": 100 },
+        "cashierUid": { "type": "string", "maxLength": 128 },
+        "cashierName": { "type": "string", "maxLength": 100 },
+        "customerName": { "type": "string", "maxLength": 100 },
+        "itemsSummary": { "type": "string", "maxLength": 500 },
+        "itemCount": { "type": "number" },
+        "subtotal": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["cash", "bank_transfer", "qris"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "txNumber", "outletId", "cashierUid", "itemsSummary", "itemCount", "totalAmount", "paymentMethod", "createdAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Daily staff clock-in and clock-out attendance record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128 },
+        "staffName": { "type": "string", "maxLength": 100 },
+        "role": { "type": "string", "maxLength": 40 },
+        "outletId": { "type": "string", "maxLength": 128 },
+        "dateKey": { "type": "string", "maxLength": 16 },
+        "clockInAt": { "type": "string", "maxLength": 48 },
+        "clockOutAt": { "type": "string", "maxLength": 48 },
+        "status": { "type": "string", "enum": ["present", "late", "excused", "absent"] },
+        "notes": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "staffName", "outletId", "dateKey", "status", "createdAt", "updatedAt"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Centralized system settings, printer configuration, QRIS, branding, and receipt format.",
+      "type": "object",
+      "properties": {
+        "appName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "tagline": { "type": "string", "maxLength": 120 },
+        "brandPreset": { "type": "string", "enum": ["flipfold", "iamwork"] },
+        "currencySymbol": { "type": "string", "maxLength": 10 },
+        "primaryColor": { "type": "string", "maxLength": 20 },
+        "accentColor": { "type": "string", "maxLength": 20 },
+        "qrisMerchantName": { "type": "string", "maxLength": 100 },
+        "qrisPayload": { "type": "string", "maxLength": 300 },
+        "whatsappNumber": { "type": "string", "maxLength": 30 },
+        "whatsappTemplate": { "type": "string", "maxLength": 600 },
+        "bluetoothPrinterName": { "type": "string", "maxLength": 80 },
+        "wifiPrinterHost": { "type": "string", "maxLength": 80 },
+        "wifiPrinterPort": { "type": "number" },
+        "receiptHeader": { "type": "string", "maxLength": 200 },
+        "receiptFooter": { "type": "string", "maxLength": 200 },
+        "notifyOnStatusChange": { "type": "boolean" },
+        "autoBackupEnabled": { "type": "boolean" },
+        "customLogoUrl": { "type": "string", "maxLength": 200000 },
+        "loginBackgroundUrl": { "type": "string", "maxLength": 250000 },
+        "logoAnimation": { "type": "string", "enum": ["float", "ripple", "orbit", "flip", "breathe"] },
+        "themeId": { "type": "string", "enum": ["light-blue", "light-lavender", "light-mint", "dark-slate", "dark-indigo", "dark-forest"] },
+        "sideBusinessName": { "type": "string", "maxLength": 80 },
+        "sideBusinessLogoUrl": { "type": "string", "maxLength": 200000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["appName", "tagline", "currencySymbol", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "User action audit log for operations and security traceability.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorName": { "type": "string", "maxLength": 100 },
+        "actorRole": { "type": "string", "maxLength": 40 },
+        "outletId": { "type": "string", "maxLength": 128 },
+        "action": { "type": "string", "maxLength": 120 },
+        "targetType": { "type": "string", "maxLength": 60 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "actorUid", "actorName", "action", "targetType", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "User accounts, roles, and staff profiles." },
+    "/admins/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Admin marker records." },
+    "/outlets/{outletId}": { "schema": { "$ref": "#/entities/Outlet" }, "description": "Multi-outlet branch directory." },
+    "/catalog/{itemId}": { "schema": { "$ref": "#/entities/CatalogItem" }, "description": "Editable laundry packages, monthly plans, add-ons, discounts, and surcharges." },
+    "/orders/{orderId}": { "schema": { "$ref": "#/entities/LaundryOrder" }, "description": "Laundry POS transactions and customer item tracking." },
+    "/orderPhotos/{photoId}": { "schema": { "$ref": "#/entities/OrderPhoto" }, "description": "Optional compressed thumbnails for order items." },
+    "/sideProducts/{productId}": { "schema": { "$ref": "#/entities/SideProduct" }, "description": "Side-business POS products and stock." },
+    "/sideOrders/{orderId}": { "schema": { "$ref": "#/entities/SideOrder" }, "description": "Side-business POS sales." },
+    "/attendance/{recordId}": { "schema": { "$ref": "#/entities/AttendanceRecord" }, "description": "Staff clock-in/clock-out logs." },
+    "/settings/{settingId}": { "schema": { "$ref": "#/entities/AppSettings" }, "description": "System branding, printer, QRIS, and WhatsApp settings." },
+    "/activityLogs/{logId}": { "schema": { "$ref": "#/entities/ActivityLog" }, "description": "Immutable operational audit trail." }
+  }
+}
