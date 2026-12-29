@@ -4,7 +4,7 @@ import { Printer, Search } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import type { AppSettings, LaundryOrder, Outlet, UserProfile } from '../types';
 import { formatDateTime, formatMoney, statusColor, statusLabel } from '../types';
-import { BarcodeView } from './BarcodeView';
+import { QrCodeView } from './QrCodeView';
 
 interface CustomerItemsViewProps {
   profile: UserProfile;
@@ -79,7 +79,7 @@ export const CustomerItemsView: React.FC<CustomerItemsViewProps> = ({
       <div>
         <h1 className="font-display text-2xl font-semibold text-[#142033]">Data Barang Pelanggan</h1>
         <p className="text-sm text-[#5A6B82]">
-          Catatan isi tas, jumlah potong, keterangan noda, lokasi rak simpan, barcode, dan status pengambilan.
+          Catatan isi tas, jumlah potong, keterangan noda, lokasi rak simpan, QR Code, dan status pengambilan.
         </p>
       </div>
 
@@ -90,7 +90,7 @@ export const CustomerItemsView: React.FC<CustomerItemsViewProps> = ({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari pelanggan, isi barang, rak, barcode..."
+            placeholder="Cari pelanggan, isi barang, rak, kode QR..."
             className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#E2EAF3] text-xs"
           />
         </div>
@@ -157,8 +157,8 @@ export const CustomerItemsView: React.FC<CustomerItemsViewProps> = ({
                   </div>
                 </div>
 
-                <div className="flex justify-center py-2 bg-[#F6F9FC] rounded-xl border border-[#E2EAF3]">
-                  <BarcodeView value={o.barcode} height={36} width={1.4} />
+                <div className="flex justify-center py-2.5 bg-[#F6F9FC] rounded-xl border border-[#E2EAF3]">
+                  <QrCodeView value={o.barcode} size={88} />
                 </div>
               </div>
 

@@ -295,7 +295,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           <div className="flex items-center justify-center gap-5 text-xs text-white/80">
             <span>Basis data terpusat</span>
             <span aria-hidden="true">·</span>
-            <span>Siap barcode & kamera</span>
+            <span>Siap QR Code & kamera</span>
             <span aria-hidden="true">·</span>
             <span>Struk termal & WhatsApp</span>
           </div>

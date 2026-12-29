@@ -349,7 +349,7 @@ export const StatusBoardView: React.FC<StatusBoardViewProps> = ({
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Cari nama, no. TX, barcode, rak..."
+            placeholder="Cari nama, no. TX, kode QR, rak..."
             className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#E2EAF3] text-xs focus:outline-none focus:ring-2 focus:ring-[#2F80ED]/30"
           />
         </div>
@@ -465,7 +465,7 @@ export const StatusBoardView: React.FC<StatusBoardViewProps> = ({
             <table className="w-full text-sm">
               <thead className="bg-[#F6F9FC] text-left text-xs text-[#5A6B82] border-b border-[#E2EAF3]">
                 <tr>
-                  <th className="py-3 px-4 font-medium">Pesanan / Barcode</th>
+                  <th className="py-3 px-4 font-medium">Pesanan / QR Code</th>
                   <th className="py-3 px-4 font-medium">Pelanggan</th>
                   <th className="py-3 px-4 font-medium">Cabang / Rak</th>
                   <th className="py-3 px-4 font-medium text-right">Total / Bayar</th>

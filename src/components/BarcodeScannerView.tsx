@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Html5Qrcode } from 'html5-qrcode';
+import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { Camera, CameraOff, CheckCircle2, MessageCircle, Printer, Search } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { buildWhatsAppLink } from '../lib/exportUtils';
 import type { AppSettings, LaundryOrder, OrderStatus, UserProfile } from '../types';
 import { formatMoney, ORDER_STATUSES, statusColor, statusLabel } from '../types';
-import { BarcodeView } from './BarcodeView';
+import { QrCodeView } from './QrCodeView';
 
 interface BarcodeScannerViewProps {
   profile: UserProfile;
@@ -60,12 +60,15 @@ export const BarcodeScannerView: React.FC<BarcodeScannerViewProps> = ({
     setCameraError(null);
     setNotice(null);
     try {
-      const instance = new Html5Qrcode('ff-barcode-reader');
+      const instance = new Html5Qrcode('ff-qr-reader', {
+        formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
+        verbose: false,
+      });
       scannerRef.current = instance;
       setScanning(true);
       await instance.start(
         { facingMode: 'environment' },
-        { fps: 10, qrbox: { width: 250, height: 140 } },
+        { fps: 10, qrbox: { width: 220, height: 220 } },
         (decodedText) => {
           findByCode(decodedText);
           setManualCode(decodedText);
@@ -77,8 +80,8 @@ export const BarcodeScannerView: React.FC<BarcodeScannerViewProps> = ({
       setScanning(false);
       setCameraError(
         err instanceof Error
-          ? `Kamera tidak tersedia: ${err.message}. Silakan ketik kode barcode secara manual di bawah.`
-          : 'Izin kamera ditolak. Masukkan kode barcode secara manual di bawah.',
+          ? `Kamera tidak tersedia: ${err.message}. Silakan ketik kode QR secara manual di bawah.`
+          : 'Izin kamera ditolak. Masukkan kode QR secara manual di bawah.',
       );
     }
   };
@@ -105,9 +108,9 @@ export const BarcodeScannerView: React.FC<BarcodeScannerViewProps> = ({
   return (
     <div className="space-y-6 ff-animate-in">
       <div>
-        <h1 className="font-display text-2xl font-semibold text-[#142033]">Pemindai Barcode</h1>
+        <h1 className="font-display text-2xl font-semibold text-[#142033]">Pemindai QR Code</h1>
         <p className="text-sm text-[#5A6B82]">
-          Pindai barcode struk menggunakan kamera ponsel atau laptop, atau cari secara manual.
+          Pindai QR Code struk menggunakan kamera ponsel atau laptop, atau cari secara manual.
         </p>
       </div>
 
@@ -137,10 +140,10 @@ export const BarcodeScannerView: React.FC<BarcodeScannerViewProps> = ({
           </div>
 
           <div
-            id="ff-barcode-reader"
-            className="w-full min-h-[220px] rounded-xl bg-[#F6F9FC] border border-dashed border-[#CBD7E6] overflow-hidden flex items-center justify-center text-xs text-[#5A6B82]"
+            id="ff-qr-reader"
+            className="w-full min-h-[240px] rounded-xl bg-[#F6F9FC] border border-dashed border-[#CBD7E6] overflow-hidden flex items-center justify-center text-xs text-[#5A6B82] text-center px-4"
           >
-            {!scanning && 'Tekan "Nyalakan kamera" untuk mengaktifkan pemindai barcode'}
+            {!scanning && 'Tekan "Nyalakan kamera" untuk mengaktifkan pemindai QR Code'}
           </div>
 
           {cameraError && (
@@ -162,7 +165,7 @@ export const BarcodeScannerView: React.FC<BarcodeScannerViewProps> = ({
                 type="text"
                 value={manualCode}
                 onChange={(e) => setManualCode(e.target.value)}
-                placeholder="Ketik barcode atau no. TX (cth. FF261001PST)"
+                placeholder="Ketik kode QR atau no. TX (cth. FF261001PST)"
                 className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-[#E2EAF3] text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#2F80ED]/30"
               />
             </div>
@@ -176,7 +179,7 @@ export const BarcodeScannerView: React.FC<BarcodeScannerViewProps> = ({
 
           {orders.length > 0 && (
             <div className="space-y-1.5 pt-2">
-              <div className="text-[11px] text-[#5A6B82]">Contoh barcode cepat:</div>
+              <div className="text-[11px] text-[#5A6B82]">Contoh kode QR cepat:</div>
               <div className="flex flex-wrap gap-1.5">
                 {orders.slice(0, 4).map((o) => (
                   <button
@@ -206,9 +209,9 @@ export const BarcodeScannerView: React.FC<BarcodeScannerViewProps> = ({
           )}
           {!matchedOrder ? (
             <div className="py-12 text-center space-y-1.5 text-sm text-[#5A6B82]">
-              <p className="font-medium text-[#142033]">Menunggu barcode</p>
+              <p className="font-medium text-[#142033]">Menunggu QR Code</p>
               <p className="text-xs">
-                {lastScanned ? `Terakhir dipindai: ${lastScanned}` : 'Pindai barcode struk FlipFold untuk melihat isi barang, rak simpan, dan sisa tagihan.'}
+                {lastScanned ? `Terakhir dipindai: ${lastScanned}` : 'Pindai QR Code struk FlipFold untuk melihat isi barang, rak simpan, dan sisa tagihan.'}
               </p>
             </div>
           ) : (
@@ -225,8 +228,8 @@ export const BarcodeScannerView: React.FC<BarcodeScannerViewProps> = ({
                 </div>
               </div>
 
-              <div className="flex justify-center py-2 bg-[#F6F9FC] rounded-xl border border-[#E2EAF3]">
-                <BarcodeView value={matchedOrder.barcode} height={46} width={1.7} />
+              <div className="flex justify-center py-3 bg-[#F6F9FC] rounded-xl border border-[#E2EAF3]">
+                <QrCodeView value={matchedOrder.barcode} size={128} />
               </div>
 
               <div className="grid grid-cols-2 gap-3 text-xs">

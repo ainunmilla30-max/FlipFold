@@ -13,7 +13,7 @@ import type {
   UserProfile,
 } from '../types';
 import { formatMoney, PAYMENT_METHODS } from '../types';
-import { BarcodeView } from './BarcodeView';
+import { QrCodeView } from './QrCodeView';
 
 interface LaundryPOSViewProps {
   profile: UserProfile;
@@ -241,7 +241,7 @@ export const LaundryPOSView: React.FC<LaundryPOSViewProps> = ({
 
       const createdOrder: LaundryOrder = { ...orderPayload, createdAt: null, updatedAt: null };
       setLastCreatedOrder(createdOrder);
-      setSuccessMsg(`Pesanan ${txNumber} berhasil dibuat! Struk & barcode siap dicetak atau dikirim via WhatsApp.`);
+      setSuccessMsg(`Pesanan ${txNumber} berhasil dibuat! Struk & QR Code siap dicetak atau dikirim via WhatsApp.`);
       onOrderCreated(createdOrder);
 
       setCustomerName('');
@@ -273,7 +273,7 @@ export const LaundryPOSView: React.FC<LaundryPOSViewProps> = ({
         <div>
           <h1 className="font-display text-2xl font-semibold text-[#142033]">POS Laundry</h1>
           <p className="text-sm text-[#5A6B82]">
-            Buat pesanan laundry dengan hitung otomatis Rupiah (IDR), barcode unik, pelacakan DP, dan struk instan.
+            Buat pesanan laundry dengan hitung otomatis Rupiah (IDR), QR Code unik, pelacakan DP, dan struk instan.
           </p>
         </div>
         <div className="text-xs text-[#5A6B82] font-mono">
@@ -678,10 +678,10 @@ export const LaundryPOSView: React.FC<LaundryPOSViewProps> = ({
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#F6F9FC] border border-[#E2EAF3] text-center space-y-1">
-              <div className="text-[11px] text-[#5A6B82]">Pratinjau barcode (kode final dibuat saat disimpan)</div>
+            <div className="p-3 rounded-xl bg-[#F6F9FC] border border-[#E2EAF3] text-center space-y-2">
+              <div className="text-[11px] text-[#5A6B82]">Pratinjau QR Code (kode final dibuat saat disimpan)</div>
               <div className="flex justify-center">
-                <BarcodeView value={previewTx.barcode} height={34} width={1.3} />
+                <QrCodeView value={previewTx.barcode} size={96} />
               </div>
             </div>
 

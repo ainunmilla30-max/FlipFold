@@ -54,7 +54,7 @@ const SLIDES = [
     src: '/src/assets/images/hero_laundry_studio_1798542009603.jpg',
     eyebrow: 'Operasional Terpusat',
     title: 'Perawatan rapi di setiap cabang',
-    subtitle: 'Pantau mesin cuci, rak lipatan, barcode, dan sisa pembayaran secara langsung.',
+    subtitle: 'Pantau mesin cuci, rak lipatan, QR Code, dan sisa pembayaran secara langsung.',
     cta: 'Buka POS Laundry',
     target: 'laundry-pos' as NavSection,
   },
@@ -197,7 +197,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const allShortcuts: { label: string; desc: string; nav: NavSection; icon: React.ReactNode; accent: string }[] = [
     { label: 'POS Laundry', desc: 'Transaksi cuci & lipat baru', nav: 'laundry-pos', icon: <ShoppingBag className="w-4 h-4" />, accent: 'bg-[#E8F2FE] text-[#2F80ED]' },
     { label: 'POS Bisnis Sampingan', desc: 'Kopi, minuman & camilan', nav: 'side-pos', icon: <Coffee className="w-4 h-4" />, accent: 'bg-[#F1EDFF] text-[#7C5CFA]' },
-    { label: 'Pemindai Barcode', desc: 'Pindai struk pesanan', nav: 'scanner', icon: <QrCode className="w-4 h-4" />, accent: 'bg-[#E7F7F1] text-[#16A37A]' },
+    { label: 'Pemindai QR Code', desc: 'Pindai struk pesanan', nav: 'scanner', icon: <QrCode className="w-4 h-4" />, accent: 'bg-[#E7F7F1] text-[#16A37A]' },
     { label: 'Pesanan Aktif', desc: `${activeOrderCount} dalam antrean`, nav: 'status', icon: <Clock className="w-4 h-4" />, accent: 'bg-[#E8F2FE] text-[#2F80ED]' },
     { label: 'Status Proses', desc: '7 tahap pengerjaan', nav: 'status', icon: <PackageCheck className="w-4 h-4" />, accent: 'bg-[#FDF3E3] text-[#C97A10]' },
     { label: 'Data Pelanggan', desc: 'Isi barang, noda & rak', nav: 'customers', icon: <Users className="w-4 h-4" />, accent: 'bg-[#F1EDFF] text-[#7C5CFA]' },

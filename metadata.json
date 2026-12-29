@@ -1,6 +1,6 @@
 {
   "name": "Remix FlipFold Laundry",
-  "description": "Clean. Folded. Delivered. Multi-outlet laundry management platform, POS, barcode tracking, side-business cafe POS, staff attendance, and executive reporting.",
+  "description": "Clean. Folded. Delivered. Multi-outlet laundry management platform, POS, QR Code tracking, side-business cafe POS, staff attendance, and executive reporting.",
   "requestFramePermissions": [
     "camera"
   ],

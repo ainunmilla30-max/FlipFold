@@ -82,7 +82,7 @@ const NAV_ITEMS: { id: NavSection; label: string; short: string; icon: React.Rea
   { id: 'dashboard', label: 'Dasbor', short: 'Beranda', icon: <LayoutDashboard className="w-4 h-4" /> },
   { id: 'laundry-pos', label: 'Kasir Laundry', short: 'Laundry', icon: <ShoppingBag className="w-4 h-4" /> },
   { id: 'side-pos', label: 'Usaha Sampingan', short: 'Menu', icon: <Coffee className="w-4 h-4" /> },
-  { id: 'scanner', label: 'Pindai Barcode', short: 'Pindai', icon: <QrCode className="w-4 h-4" /> },
+  { id: 'scanner', label: 'Pindai QR Code', short: 'Pindai', icon: <QrCode className="w-4 h-4" /> },
   { id: 'status', label: 'Status Proses', short: 'Status', icon: <PackageCheck className="w-4 h-4" /> },
   { id: 'customers', label: 'Data Barang', short: 'Barang', icon: <ClipboardList className="w-4 h-4" /> },
   { id: 'staff', label: 'Staf & Absensi', short: 'Staf', icon: <Users className="w-4 h-4" /> },
@@ -188,26 +188,41 @@ function FlipFoldApp() {
   const loadUserProfile = async (fbUser: User) => {
     setProfileError(null);
     let currentOp: OperationType = OperationType.GET;
+    const isPermissionDenied = (err: unknown) => {
+      const code = (err as { code?: string })?.code || '';
+      const msg = err instanceof Error ? err.message : String(err);
+      return code === 'permission-denied' || msg.includes('Missing or insufficient permissions');
+    };
     try {
+      await fbUser.getIdToken(false);
       let hasVerifiedClaim = false;
       if (fbUser.emailVerified) {
         hasVerifiedClaim = await ensureFreshVerifiedToken(fbUser);
       }
       setEmailVerifiedState(Boolean(fbUser.emailVerified));
       const userRef = doc(db, 'users', fbUser.uid);
-      const snap = await getDoc(userRef);
-      const isBootstrapAdmin =
-        Boolean(fbUser.emailVerified) &&
-        hasVerifiedClaim &&
-        (fbUser.email || '').toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL;
+      let snap;
+      try {
+        snap = await getDoc(userRef);
+      } catch (getErr) {
+        if (!isPermissionDenied(getErr)) throw getErr;
+        await fbUser.getIdToken(true);
+        if (fbUser.emailVerified) {
+          hasVerifiedClaim = await ensureFreshVerifiedToken(fbUser);
+        }
+        snap = await getDoc(userRef);
+      }
 
-      if (!snap.exists()) {
-        currentOp = OperationType.CREATE;
+      const buildNewProfile = (verifiedClaim: boolean): UserProfile => {
+        const isBootstrapAdmin =
+          Boolean(fbUser.emailVerified) &&
+          verifiedClaim &&
+          (fbUser.email || '').toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL;
         const pendingCode = (localStorage.getItem('ff_pending_userid_code') || '').trim().slice(0, 40);
         if (pendingCode) localStorage.removeItem('ff_pending_userid_code');
         const safeEmail = (fbUser.email || '').trim().slice(0, 160);
         const fallbackName = (safeEmail.split('@')[0] || 'Anggota Tim').trim();
-        const newProfile: UserProfile = {
+        return {
           uid: fbUser.uid,
           userIdCode: pendingCode || `FF-${fbUser.uid.slice(0, 5).toUpperCase()}`,
           email: safeEmail,
@@ -220,11 +235,38 @@ function FlipFoldApp() {
           joinDate: formatDateKey(),
           photoUrl: (fbUser.photoURL || '').slice(0, 500),
         };
-        await setDoc(userRef, {
-          ...newProfile,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
+      };
+
+      if (!snap.exists()) {
+        currentOp = OperationType.CREATE;
+        let newProfile = buildNewProfile(hasVerifiedClaim);
+        try {
+          await setDoc(userRef, {
+            ...newProfile,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        } catch (createErr) {
+          if (!isPermissionDenied(createErr)) throw createErr;
+          await fbUser.getIdToken(true);
+          if (fbUser.emailVerified) {
+            hasVerifiedClaim = await ensureFreshVerifiedToken(fbUser);
+          }
+          newProfile = {
+            ...newProfile,
+            role:
+              Boolean(fbUser.emailVerified) &&
+              hasVerifiedClaim &&
+              (fbUser.email || '').toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL
+                ? 'administrator'
+                : 'cashier',
+          };
+          await setDoc(userRef, {
+            ...newProfile,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        }
         setProfile(newProfile);
       } else {
         setProfile(snap.data() as UserProfile);

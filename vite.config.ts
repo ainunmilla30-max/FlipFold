@@ -17,7 +17,7 @@ export default defineConfig(() => {
           id: '/',
           name: 'FlipFold Laundry',
           short_name: 'FlipFold',
-          description: 'Clean. Folded. Delivered. Multi-outlet laundry management platform, POS, barcode tracking, side-business POS, and reports.',
+          description: 'Clean. Folded. Delivered. Multi-outlet laundry management platform, POS, QR Code tracking, side-business POS, and reports.',
           theme_color: '#2F80ED',
           background_color: '#F6F9FC',
           display: 'standalone',
@@ -80,7 +80,7 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: true,
+          enabled: false,
           type: 'module',
         },
       }),

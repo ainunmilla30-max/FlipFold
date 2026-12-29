@@ -368,7 +368,7 @@ export function exportReportExcel(summary: ReportExportSummary): void {
   const ordersSheet = XLSX.utils.json_to_sheet(
     summary.orders.map((o) => ({
       NoTransaksi: o.txNumber,
-      Barcode: o.barcode,
+      KodeQR: o.barcode,
       Cabang: o.outletName || o.outletId,
       Kasir: o.cashierName || '',
       Pelanggan: o.customerName,
