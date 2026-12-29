@@ -96,6 +96,7 @@ function FlipFoldApp() {
   const [user, setUser] = useState<User | null>(null);
   const [emailVerifiedState, setEmailVerifiedState] = useState(false);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
   const [activeNav, setActiveNav] = useState<NavSection>('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedOutletId, setSelectedOutletId] = useState('all');
@@ -184,6 +185,72 @@ function FlipFoldApp() {
     void testConnection();
   }, []);
 
+  const loadUserProfile = async (fbUser: User) => {
+    setProfileError(null);
+    let currentOp: OperationType = OperationType.GET;
+    try {
+      let hasVerifiedClaim = false;
+      if (fbUser.emailVerified) {
+        hasVerifiedClaim = await ensureFreshVerifiedToken(fbUser);
+      }
+      setEmailVerifiedState(Boolean(fbUser.emailVerified));
+      const userRef = doc(db, 'users', fbUser.uid);
+      const snap = await getDoc(userRef);
+      const isBootstrapAdmin =
+        Boolean(fbUser.emailVerified) &&
+        hasVerifiedClaim &&
+        (fbUser.email || '').toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL;
+
+      if (!snap.exists()) {
+        currentOp = OperationType.CREATE;
+        const pendingCode = (localStorage.getItem('ff_pending_userid_code') || '').trim().slice(0, 40);
+        if (pendingCode) localStorage.removeItem('ff_pending_userid_code');
+        const safeEmail = (fbUser.email || '').trim().slice(0, 160);
+        const fallbackName = (safeEmail.split('@')[0] || 'Anggota Tim').trim();
+        const newProfile: UserProfile = {
+          uid: fbUser.uid,
+          userIdCode: pendingCode || `FF-${fbUser.uid.slice(0, 5).toUpperCase()}`,
+          email: safeEmail,
+          displayName: (fbUser.displayName || fallbackName).trim().slice(0, 100) || 'Anggota Tim',
+          phone: (fbUser.phoneNumber || '').trim().slice(0, 40),
+          address: '',
+          role: isBootstrapAdmin ? 'administrator' : 'cashier',
+          outletId: 'outlet-main',
+          employmentStatus: 'active',
+          joinDate: formatDateKey(),
+          photoUrl: (fbUser.photoURL || '').slice(0, 500),
+        };
+        await setDoc(userRef, {
+          ...newProfile,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        setProfile(newProfile);
+      } else {
+        setProfile(snap.data() as UserProfile);
+      }
+    } catch (err) {
+      let message = 'Gagal memuat profil pengguna dari basis data.';
+      try {
+        handleFirestoreError(err, currentOp, `users/${fbUser.uid}`);
+      } catch (wrappedErr) {
+        if (wrappedErr instanceof Error) {
+          try {
+            const parsed = JSON.parse(wrappedErr.message);
+            if (parsed?.error) {
+              message = `Kesalahan ${String(parsed.operationType || currentOp).toUpperCase()} pada ${parsed.path || `users/${fbUser.uid}`}: ${parsed.error}`;
+            }
+          } catch {
+            message = wrappedErr.message;
+          }
+        }
+      }
+      setProfileError(message);
+    } finally {
+      setAuthReady(true);
+    }
+  };
+
   // Auth listener & automatic profile bootstrap
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
@@ -191,51 +258,11 @@ function FlipFoldApp() {
       if (!fbUser) {
         setEmailVerifiedState(false);
         setProfile(null);
+        setProfileError(null);
         setAuthReady(true);
         return;
       }
-
-      try {
-        if (fbUser.emailVerified) {
-          await ensureFreshVerifiedToken(fbUser);
-        }
-        setEmailVerifiedState(Boolean(fbUser.emailVerified));
-        const userRef = doc(db, 'users', fbUser.uid);
-        const snap = await getDoc(userRef);
-        const isBootstrapAdmin =
-          Boolean(fbUser.emailVerified) &&
-          (fbUser.email || '').toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL;
-
-        if (!snap.exists()) {
-          const pendingCode = localStorage.getItem('ff_pending_userid_code') || '';
-          if (pendingCode) localStorage.removeItem('ff_pending_userid_code');
-          const newProfile: UserProfile = {
-            uid: fbUser.uid,
-            userIdCode: pendingCode || `FF-${fbUser.uid.slice(0, 5).toUpperCase()}`,
-            email: fbUser.email || '',
-            displayName: fbUser.displayName || (fbUser.email || 'Anggota Tim').split('@')[0],
-            phone: fbUser.phoneNumber || '',
-            address: '',
-            role: isBootstrapAdmin ? 'administrator' : 'cashier',
-            outletId: 'outlet-main',
-            employmentStatus: 'active',
-            joinDate: formatDateKey(),
-            photoUrl: fbUser.photoURL || '',
-          };
-          await setDoc(userRef, {
-            ...newProfile,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          });
-          setProfile(newProfile);
-        } else {
-          setProfile(snap.data() as UserProfile);
-        }
-      } catch (err) {
-        handleFirestoreError(err, OperationType.GET, `users/${fbUser.uid}`);
-      } finally {
-        setAuthReady(true);
-      }
+      await loadUserProfile(fbUser);
     });
     return unsub;
   }, []);
@@ -432,6 +459,36 @@ function FlipFoldApp() {
           <div>
             <div className="font-display text-lg font-bold text-[#142033]">{settings.appName}</div>
             <p className="text-xs text-[#5A6B82] mt-1">Memuat ruang kerja...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (user && !profile && profileError) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F6F9FC] p-6">
+        <div className="w-full max-w-md bg-white border border-[#E2EAF3] rounded-2xl p-6 space-y-4">
+          <h1 className="text-lg font-display font-semibold text-[#142033]">Tidak dapat memuat profil</h1>
+          <p className="text-sm text-[#5A6B82] break-words">{profileError}</p>
+          <div className="flex items-center gap-3 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                setAuthReady(false);
+                void loadUserProfile(user);
+              }}
+              className="flex-1 py-2.5 px-4 rounded-lg bg-[#2F80ED] text-white text-sm font-medium hover:bg-[#256BD1] transition-colors"
+            >
+              Coba lagi
+            </button>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="py-2.5 px-4 rounded-lg border border-[#E2EAF3] text-sm font-medium text-[#142033] hover:bg-[#EEF5FC] transition-colors"
+            >
+              Keluar
+            </button>
           </div>
         </div>
       </div>
